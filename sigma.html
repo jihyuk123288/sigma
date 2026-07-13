@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>시그마 함수 개형 시각화</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Noto Sans KR, Inter) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col transition-colors duration-300">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 py-4 px-6 shadow-sm shrink-0">
+        <div class="max-w-6xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-2">
+            <div>
+                <h1 class="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                    <span class="text-blue-600">∑</span> 시그마(Sigma) 함수 개형의 원리 시뮬레이터
+                </h1>
+                <p class="text-xs text-slate-500 mt-1">수열의 합 공식이 만드는 곡선 개형의 탄생 원리를 직관적으로 이해합니다.</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
+                <span class="font-bold text-blue-600">이산적 누적(막대)</span>
+                <span>→</span>
+                <span class="font-bold text-indigo-600">개형 추출(곡선)</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-6xl w-full mx-auto p-4 md:p-6 flex-1 flex flex-col lg:flex-row gap-6 overflow-hidden">
+        
+        <!-- Controls Sidebar (Left) -->
+        <section class="w-full lg:w-80 flex flex-col gap-4 shrink-0">
+            
+            <!-- 1. 수열 종류 선택 -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <h2 class="text-sm font-bold text-slate-700 mb-3 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-blue-600"></span> 1. 수열 종류 선택
+                </h2>
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="btn-arithmetic" class="py-2.5 px-4 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-700 font-bold text-sm transition-all flex flex-col items-center justify-center gap-0.5">
+                        <span>등차수열</span>
+                        <span class="text-[10px] font-normal opacity-80">일정한 차이로 합산</span>
+                    </button>
+                    <button id="btn-geometric" class="py-2.5 px-4 rounded-xl border-2 border-slate-200 hover:border-slate-300 text-slate-600 font-medium text-sm transition-all flex flex-col items-center justify-center gap-0.5">
+                        <span>등비수열</span>
+                        <span class="text-[10px] font-normal opacity-80">일정한 비율로 합산</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. 매개변수 조절 -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex-1 flex flex-col">
+                <h2 class="text-sm font-bold text-slate-700 mb-4 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-blue-600"></span> 2. 값 설정
+                </h2>
+
+                <div class="space-y-5 flex-1">
+                    <!-- 초항 입력 (공통) -->
+                    <div>
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label for="input-a1" class="text-xs font-bold text-slate-600">초항 <span class="text-slate-400 font-normal">(a₁)</span></label>
+                            <span id="val-a1" class="text-sm font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">2</span>
+                        </div>
+                        <input id="input-a1" type="range" min="1" max="10" step="1" value="2" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                    </div>
+
+                    <!-- 공차 입력 (등차수열 시에만 활성화) -->
+                    <div id="container-diff">
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label for="input-d" class="text-xs font-bold text-slate-600">공차 <span class="text-slate-400 font-normal">(d)</span></label>
+                            <span id="val-d" class="text-sm font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">3</span>
+                        </div>
+                        <input id="input-d" type="range" min="0" max="10" step="1" value="3" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                    </div>
+
+                    <!-- 공비 입력 (등비수열 시에만 활성화) -->
+                    <div id="container-ratio" class="hidden">
+                        <div class="flex justify-between items-center mb-1.5">
+                            <label for="input-r" class="text-xs font-bold text-slate-600">공비 <span class="text-slate-400 font-normal">(r)</span></label>
+                            <span id="val-r" class="text-sm font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">1.5</span>
+                        </div>
+                        <input id="input-r" type="range" min="0.5" max="2.5" step="0.1" value="1.5" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                    </div>
+                </div>
+
+                <!-- 시뮬레이션 제어 버튼 -->
+                <div class="mt-6 pt-4 border-t border-slate-100 flex flex-col gap-2">
+                    <button id="btn-start" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/></svg>
+                        시각화 시작
+                    </button>
+                    <button id="btn-reset" class="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl font-medium text-xs transition-all">
+                        그래프 초기화
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Visualizer Area (Right) -->
+        <section class="flex-1 flex flex-col gap-4 min-h-[400px]">
+            
+            <!-- Canvas Graph Card -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex-1 flex flex-col relative overflow-hidden">
+                <!-- Legend & Phase Indicator -->
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <div id="phase-badge" class="text-xs font-bold text-slate-500 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-full transition-all">
+                            대기 중...
+                        </div>
+                        <button id="btn-next" class="hidden text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 px-3 py-1 rounded-full shadow-sm transition-all animate-pulse">
+                            다음 단계 →
+                        </button>
+                    </div>
+                    <!-- 범례 -->
+                    <div class="flex items-center gap-4 text-xs font-medium">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-3 h-3 rounded bg-slate-200 border border-slate-300"></span>
+                            <span class="text-slate-500">이전 단계의 합 <span class="font-semibold text-slate-700">S<sub>n-1</sub></span></span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span id="legend-new" class="w-3 h-3 rounded bg-blue-500"></span>
+                            <span class="text-slate-500">새로 추가된 항 <span class="font-semibold text-slate-700">a<sub>n</sub></span></span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-3.5 h-0.5 bg-indigo-600 inline-block"></span>
+                            <span class="text-slate-500">수열의 합 개형 <span class="font-semibold text-slate-700">S<sub>n</sub></span></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Canvas Box -->
+                <div class="flex-1 bg-slate-50 rounded-xl relative border border-slate-150 overflow-hidden min-h-[300px]">
+                    <canvas id="graph-canvas"></canvas>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Application Logic Script -->
+    <script>
+        // DOM Elements
+        const btnArithmetic = document.getElementById('btn-arithmetic');
+        const btnGeometric = document.getElementById('btn-geometric');
+        const containerDiff = document.getElementById('container-diff');
+        const containerRatio = document.getElementById('container-ratio');
+        const inputA1 = document.getElementById('input-a1');
+        const inputD = document.getElementById('input-d');
+        const inputR = document.getElementById('input-r');
+        const valA1 = document.getElementById('val-a1');
+        const valD = document.getElementById('val-d');
+        const valR = document.getElementById('val-r');
+        const btnStart = document.getElementById('btn-start');
+        const btnReset = document.getElementById('btn-reset');
+        const canvas = document.getElementById('graph-canvas');
+        const phaseBadge = document.getElementById('phase-badge');
+        const legendNew = document.getElementById('legend-new');
+        const btnNext = document.getElementById('btn-next');
+
+        // State variables
+        let sequenceType = 'arithmetic'; // 'arithmetic' | 'geometric'
+        let a1 = 2;
+        let d = 3;
+        let r = 1.5;
+        const maxN = 10;
+
+        // Animation timing parameters
+        let animationFrameId = null;
+        let animationStartTime = null;
+        let animationState = 'idle'; // 'idle' | 'anBars' | 'anHold' | 'toSn' | 'line' | 'fadeout' | 'complete'
+        let animProgress = 0; // 0 to 1 for various stages
+        let waitingForEnter = false; // true일 때는 자동진행 멈추고 엔터 입력 대기
+
+        // Colors
+        const colors = {
+            baseBar: '#e2e8f0', // slate-200 (이전 단계 합 S_n-1)
+            arithmeticHighlight: '#3b82f6', // blue-500 (등차수열 새로 추가된 항 a_n)
+            geometricHighlight: '#10b981', // emerald-500 (등비수열 새로 추가된 항 a_n)
+            accentLine: '#4f46e5', // indigo-600 (개형 실선)
+            accentPoint: '#4338ca', // indigo-700 (개형 끝점)
+            gridLine: '#f1f5f9'
+        };
+
+        // Initialize display values and form controls
+        function updateFormUI() {
+            valA1.textContent = a1;
+            valD.textContent = d;
+            valR.textContent = r;
+
+            if (sequenceType === 'arithmetic') {
+                containerDiff.classList.remove('hidden');
+                containerRatio.classList.add('hidden');
+                btnArithmetic.className = "py-2.5 px-4 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-700 font-bold text-sm transition-all flex flex-col items-center justify-center gap-0.5";
+                btnGeometric.className = "py-2.5 px-4 rounded-xl border-2 border-slate-200 hover:border-slate-300 text-slate-600 font-medium text-sm transition-all flex flex-col items-center justify-center gap-0.5";
+                legendNew.style.backgroundColor = colors.arithmeticHighlight;
+            } else {
+                containerDiff.classList.add('hidden');
+                containerRatio.classList.remove('hidden');
+                btnArithmetic.className = "py-2.5 px-4 rounded-xl border-2 border-slate-200 hover:border-slate-300 text-slate-600 font-medium text-sm transition-all flex flex-col items-center justify-center gap-0.5";
+                btnGeometric.className = "py-2.5 px-4 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-700 font-bold text-sm transition-all flex flex-col items-center justify-center gap-0.5";
+                legendNew.style.backgroundColor = colors.geometricHighlight;
+            }
+
+            resetAnimation();
+        }
+
+        // Mathematics calculation helper
+        function getSequenceData() {
+            let data = [];
+            let currentSum = 0;
+
+            for (let n = 1; n <= maxN; n++) {
+                let an = 0;
+                if (sequenceType === 'arithmetic') {
+                    an = a1 + (n - 1) * d;
+                } else {
+                    an = a1 * Math.pow(r, n - 1);
+                }
+                const prevSum = currentSum;
+                currentSum += an;
+
+                data.push({
+                    n: n,
+                    an: an,
+                    prevSum: prevSum,
+                    sum: currentSum
+                });
+            }
+            return data;
+        }
+
+        // Responsive Canvas Resizing & Resolution Fix
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+            
+            draw();
+        }
+
+        // Setup resize observer
+        new ResizeObserver(resizeCanvas).observe(canvas.parentElement);
+
+        // Control logic triggers
+        btnArithmetic.addEventListener('click', () => { sequenceType = 'arithmetic'; updateFormUI(); });
+        btnGeometric.addEventListener('click', () => { sequenceType = 'geometric'; updateFormUI(); });
+        inputA1.addEventListener('input', (e) => { a1 = parseInt(e.target.value); updateFormUI(); });
+        inputD.addEventListener('input', (e) => { d = parseInt(e.target.value); updateFormUI(); });
+        inputR.addEventListener('input', (e) => { r = parseFloat(e.target.value); updateFormUI(); });
+
+        btnStart.addEventListener('click', () => {
+            startAnimation();
+        });
+
+        btnReset.addEventListener('click', () => {
+            resetAnimation();
+        });
+
+        // 엔터키: 대기 중일 때만 다음 단계로 진행
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter') return;
+            if (!waitingForEnter) return;
+            e.preventDefault();
+            advanceStage();
+        });
+
+        // '다음 단계' 버튼 클릭 시에도 동일하게 진행
+        btnNext.addEventListener('click', () => {
+            if (!waitingForEnter) return;
+            advanceStage();
+        });
+
+        // 대기 상태에서 엔터 입력 또는 버튼 클릭 시 다음 단계로 넘어가는 처리
+        function advanceStage() {
+            waitingForEnter = false;
+            btnNext.classList.add('hidden');
+
+            if (animationState === 'anHold') {
+                animationState = 'toSn';
+            } else if (animationState === 'toSn') {
+                animationState = 'line';
+            } else {
+                return; // 그 외 상태는 엔터 대기 대상 아님
+            }
+
+            animationStartTime = null;
+            animProgress = 0;
+            phaseBadge.textContent = "진행 중";
+            phaseBadge.className = "text-xs font-bold text-blue-600 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-full animate-pulse";
+            animationFrameId = requestAnimationFrame(animate);
+        }
+
+        // Initialize state to Idle
+        function resetAnimation() {
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+                animationFrameId = null;
+            }
+            animationState = 'idle';
+            animationStartTime = null;
+            animProgress = 0;
+            waitingForEnter = false;
+            btnNext.classList.add('hidden');
+            phaseBadge.textContent = "시작 대기 중";
+            phaseBadge.className = "text-xs font-bold text-slate-500 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-full";
+            draw();
+        }
+
+        function startAnimation() {
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+            }
+            animationState = 'anBars';
+            animationStartTime = performance.now();
+            waitingForEnter = false;
+            btnNext.classList.add('hidden');
+            phaseBadge.textContent = "진행 중";
+            phaseBadge.className = "text-xs font-bold text-blue-600 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-full animate-pulse";
+            requestAnimationFrame(animate);
+        }
+
+        // Main Animation Loop logic
+        function animate(time) {
+            if (!animationStartTime) animationStartTime = time;
+            const elapsed = (time - animationStartTime) / 1000; // in seconds
+
+            const anBarsDuration = 2.2;   // aₙ 막대 순차 생성
+            const anHoldDuration = 1.0;   // aₙ 패턴 잠시 정지 확인
+            const toSnDuration = 1.2;     // aₙ → Sₙ(누적) 전환
+            const lineDuration = 2.0;     // Sₙ를 선 그래프로 연결
+            const fadeoutDuration = 1.0;  // 막대 소멸, 곡선만 남김
+
+            if (animationState === 'anBars') {
+                animProgress = Math.min(elapsed / anBarsDuration, 1.0);
+                if (animProgress >= 1.0) {
+                    animationState = 'anHold';
+                    animationStartTime = time;
+                    animProgress = 1.0;
+                }
+            } else if (animationState === 'anHold') {
+                animProgress = Math.min(elapsed / anHoldDuration, 1.0);
+                if (animProgress >= 1.0) {
+                    animProgress = 1.0;
+                    waitingForEnter = true;
+                    phaseBadge.textContent = "일시정지";
+                    phaseBadge.className = "text-xs font-bold text-amber-600 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full";
+                    btnNext.classList.remove('hidden');
+                    draw();
+                    return; // 다음 단계 입력 전까지 다음 프레임 예약하지 않음
+                }
+            } else if (animationState === 'toSn') {
+                animProgress = Math.min(elapsed / toSnDuration, 1.0);
+                if (animProgress >= 1.0) {
+                    animProgress = 1.0;
+                    waitingForEnter = true;
+                    phaseBadge.textContent = "일시정지";
+                    phaseBadge.className = "text-xs font-bold text-amber-600 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full";
+                    btnNext.classList.remove('hidden');
+                    draw();
+                    return; // 다음 단계 입력 전까지 다음 프레임 예약하지 않음
+                }
+            } else if (animationState === 'line') {
+                animProgress = Math.min(elapsed / lineDuration, 1.0);
+                if (animProgress >= 1.0) {
+                    animationState = 'fadeout';
+                    animationStartTime = time;
+                    animProgress = 0;
+                }
+            } else if (animationState === 'fadeout') {
+                animProgress = Math.min(elapsed / fadeoutDuration, 1.0);
+                if (animProgress >= 1.0) {
+                    animationState = 'complete';
+                    animProgress = 1.0;
+                    phaseBadge.textContent = "완료";
+                    phaseBadge.className = "text-xs font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full";
+                }
+            }
+
+            draw();
+
+            if (animationState !== 'complete') {
+                animationFrameId = requestAnimationFrame(animate);
+            }
+        }
+
+        // Main Drawing Canvas logic
+        function draw() {
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width / (window.devicePixelRatio || 1);
+            const height = canvas.height / (window.devicePixelRatio || 1);
+
+            // Clear Canvas
+            ctx.clearRect(0, 0, width, height);
+
+            // Padding and viewport settings
+            const padding = { left: 50, right: 40, top: 40, bottom: 40 };
+            const graphWidth = width - padding.left - padding.right;
+            const graphHeight = height - padding.top - padding.bottom;
+
+            const data = getSequenceData();
+            const maxVal = data[maxN - 1].sum;
+
+            // Auto-scale ratio for Y axis
+            const scaleX = graphWidth / (maxN - 1);
+            const scaleY = maxVal > 0 ? graphHeight / maxVal : 0;
+
+            // Helper to translate (n, sum) coordinates to Canvas (x, y)
+            const getCanvasCoords = (n, value) => {
+                const cx = padding.left + (n - 1) * scaleX;
+                const cy = height - padding.bottom - value * scaleY;
+                return { x: cx, y: cy };
+            };
+
+            // aₙ 단독 표시와 Sₙ 누적 표시가 동일한 y축 비율(최종 S₁₀ 기준)을 공유하도록 함
+            // -> 전환 시 막대 크기가 바뀌지 않고, 위치만 그대로 위로 이동함
+            const getAnCoords = getCanvasCoords;
+
+            // Draw Background Grids (aₙ·Sₙ 공통 축, 최종 S₁₀ 기준 고정)
+            ctx.strokeStyle = colors.gridLine;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            for (let i = 1; i <= 5; i++) {
+                const gridVal = (maxVal / 5) * i;
+                const { y } = getCanvasCoords(1, gridVal);
+                ctx.moveTo(padding.left, y);
+                ctx.lineTo(width - padding.right, y);
+            }
+            ctx.stroke();
+
+            // Draw Axes
+            ctx.strokeStyle = '#cbd5e1'; // slate-300
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            // X Axis
+            ctx.moveTo(padding.left, height - padding.bottom);
+            ctx.lineTo(width - padding.right, height - padding.bottom);
+            // Y Axis
+            ctx.moveTo(padding.left, padding.top);
+            ctx.lineTo(padding.left, height - padding.bottom);
+            ctx.stroke();
+
+            // Axis labels / Grid text
+            ctx.fillStyle = '#64748b'; // slate-500
+            ctx.font = '10px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+
+            // X coordinates: 1 to 10
+            for (let n = 1; n <= maxN; n++) {
+                const { x } = getCanvasCoords(n, 0);
+                ctx.fillText(`n=${n}`, x, height - padding.bottom + 8);
+            }
+
+            // Render Bars depending on Animation State
+            // 곡선이 완성된 뒤에도 계단(막대)을 완전히 지우지 않고 옅게 남겨,
+            // "계단 높이 = 기울기"라는 근거가 최종 화면에서도 계속 보이도록 함
+            const barsRestAlpha = 0.16;
+            let barsAlpha = 1.0;
+            if (animationState === 'fadeout') {
+                barsAlpha = 1.0 - animProgress * (1 - barsRestAlpha); // 1.0 -> barsRestAlpha로 서서히 감쇠
+            } else if (animationState === 'complete') {
+                barsAlpha = barsRestAlpha; // 완료 후에도 옅게 유지
+            }
+
+            if (barsAlpha > 0) {
+                data.forEach((item, index) => {
+                    let barPercent = 0;
+                    if (animationState === 'anBars') {
+                        // Sequential progress for each of the 10 bars
+                        const targetTime = index / maxN;
+                        const endTime = (index + 1) / maxN;
+                        if (animProgress >= endTime) {
+                            barPercent = 1.0;
+                        } else if (animProgress > targetTime) {
+                            barPercent = (animProgress - targetTime) * maxN;
+                        } else {
+                            barPercent = 0;
+                        }
+                    } else {
+                        barPercent = 1.0;
+                    }
+
+                    if (barPercent > 0) {
+                        const { x, y } = getCanvasCoords(item.n, item.sum);
+                        const baseCoord = getCanvasCoords(item.n, 0); // baseline은 두 스케일 모두 동일한 y픽셀
+                        const prevSumCoord = getCanvasCoords(item.n, item.prevSum);
+                        const anCoord = getAnCoords(item.n, item.an);
+                        const barWidth = Math.max(12, scaleX * 0.35); // responsive width
+                        const highlightColor = sequenceType === 'arithmetic' ? colors.arithmeticHighlight : colors.geometricHighlight;
+
+                        ctx.save();
+                        ctx.globalAlpha = barsAlpha;
+
+                        if (animationState === 'anBars' || animationState === 'anHold') {
+                            // 1단계: aₙ 자체를 독립된 막대그래프로 순차 생성
+                            const h = (baseCoord.y - anCoord.y) * barPercent;
+                            ctx.fillStyle = highlightColor;
+                            ctx.beginPath();
+                            ctx.roundRect(x - barWidth / 2, baseCoord.y - h, barWidth, h, [3, 3, 0, 0]);
+                            ctx.fill();
+                        } else if (animationState === 'toSn') {
+                            // 2단계: aₙ 단독 막대 -> Sₙ 누적(회색+강조) 막대로 전환
+                            const t = animProgress;
+
+                            const curGreyTopY = baseCoord.y + (prevSumCoord.y - baseCoord.y) * t;
+                            const curGreyHeight = baseCoord.y - curGreyTopY;
+
+                            const curAnTopY = anCoord.y + (y - anCoord.y) * t;
+                            const curAnBottomY = baseCoord.y + (prevSumCoord.y - baseCoord.y) * t;
+                            const curAnHeight = curAnBottomY - curAnTopY;
+
+                            if (curGreyHeight > 0.5) {
+                                ctx.fillStyle = colors.baseBar;
+                                ctx.beginPath();
+                                ctx.roundRect(x - barWidth / 2, curGreyTopY, barWidth, curGreyHeight, [2, 2, 0, 0]);
+                                ctx.fill();
+                            }
+
+                            ctx.fillStyle = highlightColor;
+                            ctx.beginPath();
+                            ctx.roundRect(x - barWidth / 2, curAnTopY, barWidth, Math.max(curAnHeight, 0), [3, 3, 0, 0]);
+                            ctx.fill();
+                        } else {
+                            // 3단계: Sₙ₋₁ 누적(회색) + 새로 더해진 aₙ(강조색) 스택 막대
+                            if (item.prevSum > 0) {
+                                ctx.fillStyle = colors.baseBar;
+                                const hBase = (prevSumCoord.y - baseCoord.y) * barPercent;
+                                ctx.beginPath();
+                                ctx.roundRect(x - barWidth / 2, baseCoord.y, barWidth, hBase, [2, 2, 0, 0]);
+                                ctx.fill();
+                            }
+
+                            ctx.fillStyle = highlightColor;
+                            const hNew = (y - prevSumCoord.y) * barPercent;
+                            ctx.beginPath();
+                            ctx.roundRect(x - barWidth / 2, prevSumCoord.y, barWidth, hNew, [3, 3, 0, 0]);
+                            ctx.fill();
+                        }
+
+                        ctx.restore();
+                    }
+                });
+            }
+
+            // aₙ 단독 막대그래프 단계에서만 각 막대 위에 실제 값을 짧게 표시 (텍스트 최소화)
+            if (animationState === 'anBars' || animationState === 'anHold') {
+                ctx.save();
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'bottom';
+                ctx.font = 'bold 9px sans-serif';
+                ctx.fillStyle = sequenceType === 'arithmetic' ? colors.arithmeticHighlight : colors.geometricHighlight;
+
+                data.forEach((item, index) => {
+                    let barPercent = 1.0;
+                    if (animationState === 'anBars') {
+                        const targetTime = index / maxN;
+                        const endTime = (index + 1) / maxN;
+                        if (animProgress >= endTime) barPercent = 1.0;
+                        else if (animProgress > targetTime) barPercent = (animProgress - targetTime) * maxN;
+                        else barPercent = 0;
+                    }
+                    if (barPercent <= 0) return;
+                    const pt = getAnCoords(item.n, item.an);
+                    const label = Number.isInteger(item.an) ? `${item.an}` : item.an.toFixed(1);
+                    ctx.globalAlpha = barPercent;
+                    ctx.fillText(label, pt.x, pt.y - 3);
+                });
+                ctx.restore();
+            }
+
+            // 막대 사이 증가 방식(+d / ×r)을 화살표+라벨로 명시
+            // -> 등차는 "일정하게 더해짐", 등비는 "일정한 비율로 곱해짐"이라는 차이를 시각적으로 드러냄
+            if (animationState === 'anBars' || animationState === 'anHold') {
+                const getBarPercent = (index) => {
+                    if (animationState !== 'anBars') return 1.0;
+                    const targetTime = index / maxN;
+                    const endTime = (index + 1) / maxN;
+                    if (animProgress >= endTime) return 1.0;
+                    if (animProgress > targetTime) return (animProgress - targetTime) * maxN;
+                    return 0;
+                };
+
+                ctx.save();
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'bottom';
+                ctx.font = 'bold 10px sans-serif';
+                ctx.strokeStyle = '#94a3b8'; // slate-400
+                ctx.fillStyle = '#475569'; // slate-600
+                ctx.lineWidth = 1.3;
+
+                for (let i = 0; i < maxN - 1; i++) {
+                    const curPercent = getBarPercent(i);
+                    const nextPercent = getBarPercent(i + 1);
+                    if (curPercent < 1 || nextPercent <= 0) continue; // 두 막대가 순서대로 나타난 뒤에만 표시
+
+                    const p1 = getAnCoords(data[i].n, data[i].an);
+                    const p2 = getAnCoords(data[i + 1].n, data[i + 1].an);
+                    const y1 = p1.y - 16;
+                    const y2 = p2.y - 16;
+
+                    ctx.globalAlpha = nextPercent;
+
+                    // 두 막대 꼭대기를 잇는 화살표
+                    ctx.beginPath();
+                    ctx.moveTo(p1.x, y1);
+                    ctx.lineTo(p2.x, y2);
+                    ctx.stroke();
+
+                    const angle = Math.atan2(y2 - y1, p2.x - p1.x);
+                    ctx.beginPath();
+                    ctx.moveTo(p2.x, y2);
+                    ctx.lineTo(p2.x - 6 * Math.cos(angle - Math.PI / 6), y2 - 6 * Math.sin(angle - Math.PI / 6));
+                    ctx.moveTo(p2.x, y2);
+                    ctx.lineTo(p2.x - 6 * Math.cos(angle + Math.PI / 6), y2 - 6 * Math.sin(angle + Math.PI / 6));
+                    ctx.stroke();
+
+                    // 라벨: 등차는 +d, 등비는 ×r
+                    const midX = (p1.x + p2.x) / 2;
+                    const midY = Math.min(y1, y2) - 4;
+                    const label = sequenceType === 'arithmetic' ? `+${d}` : `×${r}`;
+                    ctx.fillText(label, midX, midY);
+                }
+                ctx.restore();
+            }
+            if (animationState === 'line' || animationState === 'fadeout' || animationState === 'complete') {
+                let lineProgress = 1.0;
+                if (animationState === 'line') {
+                    lineProgress = animProgress;
+                }
+
+                ctx.save();
+                ctx.strokeStyle = colors.accentLine;
+                ctx.lineWidth = 3.5;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.shadowColor = 'rgba(79, 70, 229, 0.2)';
+                ctx.shadowBlur = 6;
+
+                ctx.beginPath();
+                
+                // Draw up to the progress parameter along the coordinates
+                const pointsCount = 1 + lineProgress * (maxN - 1);
+                const fullPoints = Math.floor(pointsCount);
+                const remainder = pointsCount - fullPoints;
+
+                for (let i = 0; i < fullPoints; i++) {
+                    const { x, y } = getCanvasCoords(data[i].n, data[i].sum);
+                    if (i === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+
+                // Smoothly draw the extending segment to the next point
+                if (remainder > 0 && fullPoints < maxN) {
+                    const startPt = getCanvasCoords(data[fullPoints - 1].n, data[fullPoints - 1].sum);
+                    const endPt = getCanvasCoords(data[fullPoints].n, data[fullPoints].sum);
+                    const interX = startPt.x + (endPt.x - startPt.x) * remainder;
+                    const interY = startPt.y + (endPt.y - startPt.y) * remainder;
+                    ctx.lineTo(interX, interY);
+                }
+
+                ctx.stroke();
+                ctx.restore();
+
+                // Draw Dots at summation levels
+                data.forEach((item, index) => {
+                    const { x, y } = getCanvasCoords(item.n, item.sum);
+                    
+                    // Show dots only if the drawing curve has already passed them
+                    if (lineProgress >= index / (maxN - 1)) {
+                        ctx.save();
+
+                        // Dot glow shadow effect
+                        ctx.shadowColor = 'rgba(79, 70, 229, 0.4)';
+                        ctx.shadowBlur = 5;
+
+                        // Outer border dot
+                        ctx.fillStyle = '#ffffff';
+                        ctx.strokeStyle = colors.accentPoint;
+                        ctx.lineWidth = 2.5;
+                        ctx.beginPath();
+                        ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        // Inner dot center
+                        ctx.fillStyle = colors.accentPoint;
+                        ctx.beginPath();
+                        ctx.arc(x, y, 2.5, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.restore();
+
+                        // 모든 n에 대해 "이전합 + 이번항 = 현재합" 형태로 값 태그 표시
+                        ctx.save();
+                        const fmt = (num) => Number.isInteger(num) ? `${num}` : num.toFixed(1);
+                        const label = `${fmt(item.prevSum)} + ${fmt(item.an)} = ${fmt(item.sum)}`;
+                        const isEven = index % 2 === 0;
+                        const offsetY = isEven ? -13 : 16;
+                        ctx.fillStyle = '#1e1b4b'; // indigo-950 text
+                        ctx.font = 'bold 8.5px sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = isEven ? 'bottom' : 'top';
+                        ctx.fillText(label, x, y + offsetY);
+                        ctx.restore();
+                    }
+                });
+            } else if (animationState === 'idle') {
+                // If IDLE, draw just transparent guide dots so user sees placeholders
+                data.forEach((item) => {
+                    const { x, y } = getCanvasCoords(item.n, item.sum);
+                    ctx.fillStyle = '#cbd5e1'; // slate-300
+                    ctx.beginPath();
+                    ctx.arc(x, y, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            }
+        }
+
+        // Initial setup run
+        updateFormUI();
+        resizeCanvas();
+    </script>
+</body>
+</html>
